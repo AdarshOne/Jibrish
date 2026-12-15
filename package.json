@@ -1,0 +1,12 @@
+{
+  "name": "jibrish",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "zod": "^4.6.7"
+  }
+}

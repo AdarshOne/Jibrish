@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jibrish</title>
-<meta name="claude:search" content="Jibrish is a black-and-white sales-meeting tracker. It shows upcoming meetings from Google Calendar in a week grid; clicking one shows its details, and a separate notes pad takes fast shorthand that expands into full words, with bullets, indenting and bold, italic and underline shortcuts. Think a stripped-down calendar plus a per-meeting notepad.">
-<script src="config.js"></script>
+<meta name="claude:search" content="Jibrish is a black-and-white sales-meeting tracker. It shows upcoming meetings (demo data) in a week grid; clicking one shows its details, and a separate notes pad takes fast shorthand that expands into full words, and Wrap up turns rough notes into clarifying questions, a follow-up email and the next meeting's agenda. Think a stripped-down calendar plus a per-meeting notepad.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 <style>
@@ -87,6 +86,32 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 #mir .h{font-weight:700}
 .hint{font-size:12px;color:var(--mute);text-align:center;padding:8px 12px;border-top:1px solid var(--line)}
 .hint b{color:var(--ink)}
+/* wrap up panel */
+#wuBtn{margin-inline-start:4px}
+#wu{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--bg);border-left:1px solid var(--ink);z-index:15;display:none;flex-direction:column}
+#wu.open{display:flex}
+#wu .top{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 24px;border-bottom:1px solid var(--line)}
+#wu .top b{font-size:18px}
+#wuIn{padding:20px 24px 40px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px}
+#wuIn h4{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+#wuIn p{margin:0}
+.wq{border:1px solid var(--line);border-radius:12px;padding:14px}
+.wq .q{font-weight:700}
+.wq .why{font-size:13px;color:var(--mute);margin:2px 0 10px}
+.wq .sug{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.wq .sug button{min-height:32px;font-size:13px;border:1px solid var(--line);padding:0 10px}
+.wq .sug button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wq input{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:0 12px}
+.box2{background:var(--soft);border-radius:10px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.subj{font-weight:700;margin-bottom:8px}
+.ag{margin:0;padding-left:20px;display:grid;gap:8px}
+.ag small{display:block;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row a{text-decoration:none}
+.spin{color:var(--mute)}
+.spin::after{content:"";display:inline-block;width:1ch;animation:dots 1s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.err{border:1px solid var(--ink);border-radius:10px;padding:12px}
 /* shortcuts dialog */
 #sc{position:fixed;inset:0;background:rgb(0 0 0/.4);z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
 #sc.open{display:flex}
@@ -115,7 +140,7 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
   <h1><span>Jibrish</span></h1>
   <div id="range">This week</div>
   <div class="nav"><button class="bd" id="prev" aria-label="Previous">‹</button><button class="bd" id="today">Today</button><button class="bd" id="next" aria-label="Next">›</button></div>
-  <div id="status">Connecting to Google Calendar…</div>
+  <div id="status"></div>
 </header>
 <main id="cal">
   <div class="heads" id="heads"></div>
@@ -129,13 +154,18 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 </aside>
 
 <section id="ed" aria-label="Notes">
-  <header><button id="edX">← Back</button><div id="edT"></div><span id="saved"></span><button class="bd" id="infoBtn">Info</button><button class="bd" id="scBtn">Shortcuts</button></header>
+  <header><button id="edX">← Back</button><div id="edT"></div><span id="saved"></span><button class="bd" id="infoBtn">Info</button><button class="bd" id="scBtn">Shortcuts</button><button class="pri" id="wuBtn">Wrap up</button></header>
   <div class="edb">
     <aside id="edInfo" aria-label="Meeting info"></aside>
     <div class="padwrap" id="padwrap"><div class="pad"><pre id="mir" aria-hidden="true"></pre><textarea id="txt" spellcheck="true" placeholder="Type fast. Shorthand is fine — w/, f/u, nxt wk…"></textarea></div></div>
   </div>
   <div class="hint" id="hint"></div>
 </section>
+
+<aside id="wu" aria-label="Wrap up">
+  <div class="top"><b>Wrap up</b><button id="wuX" aria-label="Close">✕</button></div>
+  <div id="wuIn" aria-live="polite"></div>
+</aside>
 
 <div id="sc" role="dialog" aria-modal="true" aria-labelledby="scH">
   <div class="box">
@@ -151,7 +181,6 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 <script>
 {
 const $=id=>document.getElementById(id);
-const SRV="Google Calendar";
 const LS="jibrish:";
 const pad=n=>String(n).padStart(2,"0");
 const localISO=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T00:00:00`;
@@ -233,83 +262,51 @@ function norm(r){
     s:allDay?parseAllDay(s.date):new Date(s.dateTime),
     e:allDay?parseAllDay(en.date||s.date):new Date(en.dateTime||s.dateTime)};
 }
-function pickPayload(res){
-  let p=res&&res.payload;
-  if(typeof p==="string"){try{p=JSON.parse(p)}catch{p=null}}
-  if((!p||!p.events)&&res&&res.structuredContent&&res.structuredContent.events)p=res.structuredContent;
-  return p&&Array.isArray(p.events)?p:null;
-}
-const ERR={
-  needs_reauth:"Google Calendar needs reconnecting — claude.ai Settings → Connectors.",
-  server_not_connected:"Google Calendar isn't connected — add it in claude.ai Settings → Connectors.",
-  selection_required:"Pick which Google Calendar connector to use when claude.ai asks.",
-  not_in_manifest:"Calendar access is off for this page.",
-  blocked_by_policy:"Calendar access is unavailable for this page."
-};
-function onErr(err){
-  const c=err&&err.code;
-  if(["needs_reauth","server_not_connected","not_in_manifest","blocked_by_policy","approval_required"].includes(c)){events=[];render()}
-  if(c==="approval_required")return status("Jibrish needs your OK to read Google Calendar.",{label:"Allow",fn:fetchOnce});
-  if(c==="held_export")return status(err.message||"Calendar can't run in this view.");
-  status(ERR[c]||`Couldn't load calendar${err&&err.message?": "+err.message:""}. Showing last data.`,err&&err.retryable?{label:"Retry",fn:fetchOnce}:null);
-}
-const input=()=>({startTime:localISO(anchor),endTime:localISO(addDays(anchor,n)),orderBy:"startTime",pageSize:250,eventType:["DEFAULT","OUT_OF_OFFICE","FOCUS_TIME","FROM_GMAIL"]});
-function take(res){
-  const p=pickPayload(res);if(!p)return status("Calendar answered in an unexpected shape.");
-  events=p.events.filter(e=>e.status!=="cancelled").map(norm);
-  status(res.cache&&res.cache.revalidating?"Refreshing…":"");
-  $("range").title="Updated "+fmtT(res.cache?new Date(res.cache.storedAt):new Date());
-  render();
-  if(sel){const f=events.find(e=>e.id===sel.id);if(f){sel=f;$("detIn").replaceChildren(info(f,true))}}
-}
+/* ---------- demo calendar (dummy events, relative to today) ---------- */
+const ME={displayName:"You",email:"you@jibrish.demo",self:true,organizer:true,responseStatus:"accepted"};
+const P=(displayName,email,responseStatus="accepted")=>({displayName,email,responseStatus});
+const SAM=P("Sam Patel","sam@acmelogistics.example"),LENA=P("Dr. Lena Ortiz","lena@brightpathdental.example"),MARCO=P("Marco Ruiz","marco@brightpathdental.example");
+// d = days from today, h = start hour (decimal), m = length in minutes
+const DEMO=[
+ {id:"vela-1",d:-2,h:13,m:30,t:"Discovery: Vela Coffee Co.",who:[P("Ana Lima","ana@velacoffee.example")],desc:"Replied to cold outbound. 6 cafes in the east end.",
+  note:"ana, owner. 6 cafes, wants 2 more by summer\n- staff schedule + supplier calls all in her head\n- tried notion, gave up after 2 wks\n- price sensitive af, asked if theres a free plan\n- she'll think abt it, no date"},
+ {id:"brightpath-1",d:-2,h:14.5,m:30,t:"Intro: Brightpath Dental",who:[LENA,MARCO],desc:"Referral from Priya. 3 clinics.",
+  note:"lena + marco. 3 clinics, front desk does all the calls\n- issue: follow ups r late, patients ghost\n- marco handles $$, asked abt annual pricing\n- concern: hipaa?? need to check\n- f/u w/ pricing + security doc"},
+ {id:"acme-1",d:-1,h:10,m:30,t:"Discovery: Acme Logistics",who:[SAM],desc:"Inbound from website. Ops team, ~40 drivers.",
+  note:"talked w/ sam, ops mgr @ acme. 40 drivers, dispatch is all whatsapp + sheets rn\n- pain: missed handoffs, ppl dont see notes b4 calls\n- tried hubspot, too heavy, team hated it\n- budget idk, said few hundred/mo prob fine\n- dm = sam's boss (coo?) not sure name\n- wants demo for team nxt wk\nlowkey sold on the speed thing"},
+ {id:"focus-1",d:0,h:9,m:90,t:"Focus: outbound list",who:[],desc:""},
+ {id:"orbit-1",d:0,h:15,m:30,t:"Discovery: Orbit Fitness",who:[P("Kai Moreno","kai@orbitfit.example","tentative")],desc:"Booked from LinkedIn post. 2 gyms."},
+ {id:"northwind-2",d:1,h:11.5,m:45,t:"Demo: Northwind Studio",who:[P("Jae Kim","jae@northwind.example")],desc:"2-person design studio. Second call."},
+ {id:"pipeline",d:2,h:16,m:30,t:"Weekly pipeline review",who:[P("Priya Shah","priya@jibrish.demo")],desc:"Internal."},
+ {id:"brightpath-2",d:3,h:13,m:30,t:"Pricing call: Brightpath Dental",who:[MARCO,LENA],desc:"Annual pricing + security questions."},
+ {id:"acme-2",d:5,h:10,m:45,t:"Team demo: Acme Logistics",who:[SAM,P("Dana Cole","dana@acmelogistics.example","needsAction")],desc:"Demo for Sam's dispatch team."},
+ {id:"meetup",d:6,allDay:true,t:"SaaS founders meetup",who:[],desc:"Downtown, 6pm."},
+ {id:"vela-2",d:8,h:12,m:30,t:"Check-in: Vela Coffee Co.",who:[P("Ana Lima","ana@velacoffee.example","needsAction")],desc:""},
+];
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+// d counts business days, so demo meetings never land on a weekend
+const bizDay=k=>{let d=startOfDay(new Date());const w=x=>x.getDay()%6===0;while(w(d))d=addDays(d,1);const st=k<0?-1:1;for(let i=0;i<Math.abs(k);){d=addDays(d,st);if(!w(d))i++}return d};
+const ALL=DEMO.map(x=>{
+  const day=bizDay(x.d);
+  const raw={id:"demo-"+x.id,summary:x.t,status:"confirmed",description:x.desc,
+    attendees:x.who.length?[ME,...x.who]:undefined,organizer:{email:ME.email,self:true}};
+  if(x.allDay){raw.start={date:ymd(day)};raw.end={date:ymd(addDays(day,1))}}
+  else{const s=new Date(day);s.setMinutes(Math.round(x.h*60));raw.start={dateTime:s.toISOString()};raw.end={dateTime:new Date(s.getTime()+x.m*60000).toISOString()}}
+  return raw;
+}).map(norm);
+try{
+  if(!localStorage.getItem(LS+"seeded")){
+    DEMO.forEach(x=>{if(x.note&&localStorage.getItem(LS+"demo-"+x.id)==null)localStorage.setItem(LS+"demo-"+x.id,x.note)});
+    localStorage.setItem(LS+"seeded","1");
+  }
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(LS+"demo-"))notes[k.slice(LS.length)]={body:localStorage.getItem(k)}}
+}catch{}
 function watch(){
-  if(!mcp){if(gTok)gWatch();return}if(unwatch)unwatch();
-  status("Loading…");
-  unwatch=mcp.watchTool(SRV,"list_events",input(),ev=>ev.type==="data"?take(ev.result):onErr(ev.error),{cache:{staleTime:60000,gcTime:864e5},refetchInterval:120000});
+  const end=addDays(anchor,n);
+  events=ALL.filter(e=>e.e>anchor&&e.s<end);
+  render();
+  if(sel){const f=events.find(e=>e.id===sel.id);if(f)sel=f}
 }
-async function fetchOnce(){
-  try{status("Loading…");take(await mcp.callTool(SRV,"list_events",input(),{cache:{staleTime:0,gcTime:864e5,refresh:true}}));watch()}catch(e){onErr(e)}
-}
-/* ---------- standalone mode: Google sign-in directly (outside Claude) ---------- */
-const CFG=window.JIBRISH_CONFIG||{};
-const GKEEP=new Set(["default","outOfOffice","focusTime","fromGmail"]);
-let gTok=null,gExp=0,gClient=null,gTimer=null;
-try{const k=JSON.parse(sessionStorage.getItem(LS+"tok")||"null");if(k&&k.x>Date.now()){gTok=k.t;gExp=k.x}}catch{}
-const gLoad=()=>new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const sc=document.createElement("script");sc.src="https://accounts.google.com/gsi/client";sc.onload=res;sc.onerror=()=>rej(new Error("Google sign-in script failed to load"));document.head.append(sc)});
-const gAsk=label=>status("",{label:label||"Connect Google Calendar",fn:gConnect});
-async function gConnect(){
-  try{await gLoad()}catch(e){return status(e.message,{label:"Retry",fn:gConnect})}
-  if(!gClient)gClient=google.accounts.oauth2.initTokenClient({
-    client_id:CFG.googleClientId,
-    scope:"https://www.googleapis.com/auth/calendar.readonly",
-    callback:r=>{
-      if(r.error)return status("Google sign-in failed: "+r.error,{label:"Try again",fn:gConnect});
-      gTok=r.access_token;gExp=Date.now()+(Number(r.expires_in||3600)-60)*1000;
-      try{sessionStorage.setItem(LS+"tok",JSON.stringify({t:gTok,x:gExp}))}catch{}
-      gWatch();
-    },
-    error_callback:()=>gAsk()
-  });
-  gClient.requestAccessToken({prompt:""});
-}
-async function gFetch(){
-  if(!gTok||Date.now()>gExp){gTok=null;clearInterval(gTimer);return gAsk("Reconnect Google Calendar")}
-  const q=new URLSearchParams({timeMin:anchor.toISOString(),timeMax:addDays(anchor,n).toISOString(),singleEvents:"true",orderBy:"startTime",maxResults:"250"});
-  try{
-    const r=await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events?"+q,{headers:{Authorization:"Bearer "+gTok}});
-    if(r.status===401){gTok=null;clearInterval(gTimer);return gAsk("Reconnect Google Calendar")}
-    if(!r.ok)throw new Error("HTTP "+r.status);
-    const d=await r.json();
-    take({payload:{events:(d.items||[]).filter(x=>!x.eventType||GKEEP.has(x.eventType))}});
-  }catch(e){status("Couldn't load calendar: "+e.message+". Showing last data.",{label:"Retry",fn:gFetch})}
-}
-function gWatch(){clearInterval(gTimer);status("Loading…");gFetch();gTimer=setInterval(gFetch,120000)}
-function standalone(){
-  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(LS)&&k!==LS+"_settings")notes[k.slice(LS.length)]={body:localStorage.getItem(k)}}render()}catch{}
-  if(!CFG.googleClientId)return status("Add your Google OAuth client ID to config.js to load your calendar (see README).");
-  if(gTok)gWatch();else gAsk();
-}
-
 
 /* ---------- event info (shared by drawer + editor) ---------- */
 function text(html){if(!html)return"";const d=new DOMParser().parseFromString(String(html).replace(/<br\s*\/?>/gi,"\n").replace(/<\/p>/gi,"\n"),"text/html");return(d.body.textContent||"").trim()}
@@ -459,7 +456,7 @@ async function save(){
   if(db&&uid){try{$("saved").textContent="Saving…";await db.doc(`data/users/${uid}/${e.id}`).set({body,title:e.title,start:e.s.getTime(),updated:Date.now()});if(cur===e)$("saved").textContent="Saved"}catch(x){$("saved").textContent="Not saved — "+(x&&x.message||"error")}}
   else{try{localStorage.setItem(LS+e.id,body);$("saved").textContent="Saved on this device"}catch{$("saved").textContent="Not saved"}}
 }
-function closeEd(){save();$("ed").classList.remove("open");cur=null;if(sel)$("detIn").replaceChildren(info(sel,true));render()}
+function closeEd(){wuClose();save();$("ed").classList.remove("open");cur=null;if(sel)$("detIn").replaceChildren(info(sel,true));render()}
 $("openNote").onclick=openNote;$("edX").onclick=closeEd;
 $("infoBtn").onclick=()=>$("edInfo").classList.toggle("show");
 
@@ -480,9 +477,96 @@ async function saveSc(){
 $("scBtn").onclick=openSc;$("scX").onclick=closeSc;$("scSave").onclick=saveSc;
 try{const s=JSON.parse(localStorage.getItem(LS+"_settings")||"null");if(s){custom=s.shortcuts||"";expandOn=s.expand!==false;buildDict()}}catch{}
 
+/* ---------- wrap up: notes -> questions -> follow-up email + next agenda ---------- */
+let wuRun=0;
+const wuIn=$("wuIn");
+function wuShow(...kids){wuIn.replaceChildren(...kids)}
+const spin=t=>el("p",{className:"spin",textContent:t});
+const btn=(label,fn,cls)=>el("button",{className:cls||"bd",textContent:label,onclick:fn});
+async function api(body,retry){
+  let code="";try{code=localStorage.getItem(LS+"code")||""}catch{}
+  const r=await fetch("/api/wrapup",{method:"POST",headers:Object.assign({"content-type":"application/json"},code?{"x-demo-code":code}:{}),body:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch{}
+  if(r.status===401&&j.error==="passcode"){
+    if(retry)throw new Error("That passcode didn't work.");
+    const c=prompt("This demo needs a passcode:");
+    if(!c)throw new Error("A passcode is needed to use Wrap up.");
+    try{localStorage.setItem(LS+"code",c.trim())}catch{}
+    return api(body,true);
+  }
+  if(!r.ok)throw new Error(j.error||(r.status===404?"Wrap up needs the hosted demo (the /api/wrapup function isn't here).":`Request failed (${r.status}).`));
+  return j;
+}
+const evPayload=e=>({title:e.title,when:e.allDay?fmtD(e.s):`${fmtD(e.s)} ${fmtT(e.s)}`,description:e.raw.description||"",
+  attendees:(e.raw.attendees||[]).filter(a=>!a.self).map(a=>({name:a.displayName||"",email:a.email||""}))});
+const guests=e=>(e.raw.attendees||[]).filter(a=>!a.self).map(a=>a.email).filter(Boolean);
+function nextMeeting(e){
+  const g=new Set(guests(e));if(!g.size)return null;
+  return ALL.filter(x=>x.s>e.s&&x.id!==e.id&&guests(x).some(m=>g.has(m))).sort((a,b)=>a.s-b.s)[0]||null;
+}
+function copyBtn(label,get){const b=btn(label,async()=>{try{await navigator.clipboard.writeText(get());b.textContent="Copied ✓"}catch{b.textContent="Copy failed"}setTimeout(()=>b.textContent=label,1500)});return b}
+function fail(msg,again){wuShow(el("div",{className:"err",textContent:msg}),el("div",{className:"row"},btn("Try again",again,"pri")))}
+
+async function wrapUp(){
+  if(!cur)return;
+  await save();
+  const e=cur,notesTxt=t.value.trim(),run=++wuRun;
+  $("wu").classList.add("open");
+  if(!notesTxt)return wuShow(el("p",{textContent:"Write a few rough notes first — shorthand is fine."}));
+  wuShow(spin("Reading your notes"));
+  let g;
+  try{g=await api({step:"questions",notes:notesTxt,event:evPayload(e)})}catch(x){if(run===wuRun)fail(x.message,wrapUp);return}
+  if(run!==wuRun)return;
+  const sum=el("section",null,el("h4",{textContent:"What happened"}),el("p",{textContent:g.summary||""}));
+  if(!g.questions||!g.questions.length)return draft(e,notesTxt,g,[],sum);
+  const inputs=g.questions.map(q=>{
+    const inp=el("input",{placeholder:"Your answer (or leave blank)"});
+    const sug=el("div",{className:"sug"},...(q.suggestions||[]).map(sv=>{const b=el("button",{textContent:sv,type:"button"});b.onclick=()=>{inp.value=sv;sug.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))};return b}));
+    return{q:q.question,inp,node:el("div",{className:"wq"},el("div",{className:"q",textContent:q.question}),el("div",{className:"why",textContent:q.why||""}),sug,inp)};
+  });
+  const go=()=>draft(e,notesTxt,g,inputs.map(x=>({q:x.q,a:x.inp.value.trim()})),sum);
+  wuShow(sum,el("section",null,el("h4",{textContent:`Quick check (${inputs.length})`}),...inputs.map(x=>x.node)),
+    el("div",{className:"row"},btn("Draft follow-up",go,"pri"),btn("Skip, draft anyway",()=>{inputs.forEach(x=>x.inp.value="");go()})));
+  inputs[0].inp.focus();
+}
+async function draft(e,notesTxt,g,answers,sum){
+  const run=++wuRun;
+  wuShow(sum,spin("Drafting the email and next agenda"));
+  let d;
+  try{d=await api({step:"draft",notes:notesTxt,event:evPayload(e),facts:g.facts,answers})}catch(x){if(run===wuRun)fail(x.message,()=>draft(e,notesTxt,g,answers,sum));return}
+  if(run!==wuRun)return;
+  const em=d.email||{},ag=d.agenda||{items:[]};
+  const emailTxt=`Subject: ${em.subject||""}\n\n${em.body||""}`;
+  const to=guests(e)[0]||"";
+  const mail=el("a",{className:"sec",textContent:"Open in mail ↗",href:`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(em.subject||"")}&body=${encodeURIComponent(em.body||"")}`});
+  const agMd=`## ${ag.title||"Agenda"}\n_from: ${e.title}_\n`+(ag.items||[]).map(i=>`- ${i.topic} (${i.minutes}m): ${i.goal}`).join("\n");
+  const nx=nextMeeting(e);
+  const agActs=el("div",{className:"row"},copyBtn("Copy agenda",()=>agMd));
+  if(nx){
+    const add=btn(`Add to “${nx.title}” · ${fmtD(nx.s)}`,()=>{
+      const prev=(notes[nx.id]&&notes[nx.id].body)||(()=>{try{return localStorage.getItem(LS+nx.id)||""}catch{return""}})();
+      const body=(prev.trim()?prev.trimEnd()+"\n\n":"")+agMd+"\n";
+      notes[nx.id]={body};try{localStorage.setItem(LS+nx.id,body)}catch{}
+      if(db&&uid)db.doc(`data/users/${uid}/${nx.id}`).set({body,title:nx.title,start:nx.s.getTime(),updated:Date.now()}).catch(()=>{});
+      add.replaceWith(btn("Added ✓ — open it",()=>{wuClose();closeEd();if(!events.includes(nx)){anchor=startOfDay(nx.s);anchor=addDays(anchor,-((anchor.getDay()+6)%7));watch()}show(nx);openNote()},"pri"));
+    },"pri");
+    agActs.prepend(add);
+  }
+  wuShow(sum,
+    el("section",null,el("h4",{textContent:"Follow-up email"}),el("div",{className:"box2"},el("div",{className:"subj",textContent:em.subject||""}),document.createTextNode(em.body||"")),
+      el("div",{className:"row",style:"margin-top:8px"},copyBtn("Copy email",()=>emailTxt),mail)),
+    el("section",null,el("h4",{textContent:`Next meeting agenda${nx?"":" (no follow-up meeting booked yet)"}`}),
+      el("div",{className:"box2"},el("div",{className:"subj",textContent:ag.title||""}),el("ol",{className:"ag"},...(ag.items||[]).map(i=>el("li",null,document.createTextNode(`${i.topic} · ${i.minutes}m`),el("small",{textContent:i.goal}))))),
+      el("div",{style:"margin-top:8px"},agActs)),
+    el("div",{className:"row"},btn("Start over",wrapUp)));
+}
+function wuClose(){wuRun++;$("wu").classList.remove("open")}
+$("wuBtn").onclick=wrapUp;$("wuX").onclick=wuClose;
+
 addEventListener("keydown",ev=>{
   if(ev.key!=="Escape")return;
   if($("sc").classList.contains("open"))closeSc();
+  else if($("wu").classList.contains("open"))wuClose();
   else if($("ed").classList.contains("open"))closeEd();
   else if(sel)hide();
 });
@@ -496,12 +580,7 @@ render();hint();
 $("body").scrollTop=7*hrPx();
 setInterval(render,60000);
 
-(async()=>{
-  if(typeof claude==="undefined")return standalone();
-  mcp=await claude.use("mcp");
-  if(!mcp)return standalone();
-  watch();
-})();
+watch();
 (async()=>{
   if(typeof claude==="undefined")return;
   const [d,u]=await Promise.all([claude.use("db"),claude.use("user")]);

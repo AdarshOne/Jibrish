@@ -1,32 +1,47 @@
 # Jibrish
 
-Minimal black-and-white sales-meeting tracker: your Google Calendar week, event details, and a fast shorthand notepad per meeting (instant expand, `- ` bullets, Tab indent, Ctrl+B/I/U).
+Minimal black-and-white sales-call tracker: a week of meetings, the details for each one, and a fast shorthand notepad (instant expand, `- ` bullets, Tab indent, Ctrl+B/I/U).
 
-Live: https://adarshone.github.io/Jibrish/
+**Wrap up** turns rough notes into:
+1. a 2–3 line summary, plus up to 3 questions about anything missing (tap a suggested answer or skip),
+2. a follow-up email (copy it, or open it in your mail app),
+3. an agenda for the next meeting with the same people, saved into that meeting's notes in one click.
 
-## Connect Google Calendar (one-time, ~5 min, free)
+The calendar is **demo data** (fictional companies, placed around today). Notes are saved in your browser's localStorage.
 
-1. Go to https://console.cloud.google.com/ and create a project (e.g. "Jibrish").
-2. **APIs & Services → Library** → enable **Google Calendar API**.
-3. **APIs & Services → OAuth consent screen** (Google Auth Platform) → External → fill app name + your email → add yourself under **Test users**.
-4. **Credentials → Create credentials → OAuth client ID** → type **Web application** →
-   **Authorized JavaScript origins**: `https://adarshone.github.io` (add `http://localhost:8000` for local testing).
-5. Copy the client ID into `config.js` → `googleClientId`, commit, push. Pages redeploys in ~1 min.
+## How the API key stays private
 
-Read-only access (`calendar.readonly`). The token lives in the browser tab only; nothing goes to a server.
+```
+browser ──POST /api/wrapup (notes only)──▶ Vercel function ──(key from env)──▶ Claude Haiku 5.5
+```
 
-## Where things live
+- The key lives only in the host's environment variables (`ANTHROPIC_API_KEY`). It is never in this repo, the page or the browser.
+- The prompts are fixed on the server. Visitors can send meeting notes and nothing else, so the endpoint can't be used as a free general-purpose Claude proxy.
+- Input size is capped, each instance allows at most 30 requests per IP per hour, and `DEMO_PASSCODE` can gate the endpoint.
 
-- `index.html` – the whole app (no build step).
-- `config.js` – public config (Google OAuth client ID only).
-- Notes are stored in your browser's localStorage on this host. Inside Claude (as an artifact) they sync via Claude's storage instead.
+## Deploy (free, about 5 minutes)
 
-## Never commit secrets
+1. Go to https://vercel.com and sign in with GitHub. Choose **Add New → Project** and import `AdarshOne/Jibrish`.
+2. Set **Framework Preset** to **Other**. Leave the build settings empty.
+3. Under **Environment Variables**, add:
+   - `ANTHROPIC_API_KEY` set to your key. Paste it only here.
+   - `DEMO_PASSCODE` set to any word. This is optional but recommended: visitors are asked for it once.
+4. Click **Deploy**. Your demo will be at `https://<project>.vercel.app`.
 
-API keys (e.g. Anthropic) must never go in this repo — anyone can read a public site's code. AI features will go through a small serverless function that holds the key as an environment variable.
+In the [Anthropic Console](https://platform.claude.com), give the demo its own workspace and key, and set a monthly spend limit on that workspace. Each Wrap up costs roughly $0.001 on Haiku 5.5.
+
+To change the key later, open Vercel → Project → Settings → Environment Variables, then redeploy.
+
+## Files
+
+- `index.html` contains the whole app, with no build step.
+- `api/wrapup.js` is the serverless function and the only code that uses the key.
 
 ## Run locally
 
 ```bash
-python3 -m http.server 8000
+npm install
+npx vercel dev
 ```
+
+`vercel dev` reads the key from `.env.local`, which is git-ignored. Never commit it.
