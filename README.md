@@ -2,10 +2,10 @@
 
 Minimal black-and-white sales-call tracker: a week of meetings, the details for each one, and a fast shorthand notepad (instant expand, `- ` bullets, Tab indent, Ctrl+B/I/U).
 
-**Wrap up** turns rough notes into:
-1. a 2–3 line summary, plus up to 3 questions about anything missing (tap a suggested answer or skip),
-2. a follow-up email (copy it, or open it in your mail app),
-3. an agenda for the next meeting with the same people, saved into that meeting's notes in one click.
+AI in the notepad (Claude Haiku 5.5, through the server function below):
+1. **Paste cleanup.** Pasted text expands shorthand instantly in the browser. Then the AI rewrites it into full sentences, and a box animates over the text being replaced.
+2. **Orange highlights.** A few seconds after you stop typing, vague or missing details get highlighted in orange. They stream in one at a time as the model writes them. Hover (or tap) a highlight to pick a suggested answer, type your own, or mark it "Not needed". The text is rewritten in place with the same box animation.
+3. **Follow-up** drafts the email (copy it, or open it in your mail app) and an agenda for the next meeting with the same people, which you can add to that meeting's notes in one click.
 
 The calendar is **demo data** (fictional companies, placed around today). Notes are saved in your browser's localStorage.
 
@@ -28,7 +28,7 @@ browser ──POST /api/wrapup (notes only)──▶ Vercel function ──(key 
    - `DEMO_PASSCODE` set to any word. This is optional but recommended: visitors are asked for it once.
 4. Click **Deploy**. Your demo will be at `https://<project>.vercel.app`.
 
-In the [Anthropic Console](https://platform.claude.com), give the demo its own workspace and key, and set a monthly spend limit on that workspace. Each Wrap up costs roughly $0.001 on Haiku 5.5.
+In the [Anthropic Console](https://platform.claude.com), give the demo its own workspace and key, and set a monthly spend limit on that workspace. Each highlight check, cleanup or draft costs well under $0.001 on Haiku 5.5. Highlights run automatically while you type, so the server allows 240 calls per hour per visitor.
 
 To change the key later, open Vercel → Project → Settings → Environment Variables, then redeploy.
 

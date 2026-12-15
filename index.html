@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jibrish</title>
-<meta name="claude:search" content="Jibrish is a black-and-white sales-meeting tracker. It shows upcoming meetings (demo data) in a week grid; clicking one shows its details, and a separate notes pad takes fast shorthand that expands into full words, and Wrap up turns rough notes into clarifying questions, a follow-up email and the next meeting's agenda. Think a stripped-down calendar plus a per-meeting notepad.">
+<meta name="claude:search" content="Jibrish is a black-and-white sales-meeting tracker. It shows upcoming meetings (demo data) in a week grid; clicking one shows its details, and a separate notes pad takes fast shorthand that expands into full words, pasted text is cleaned up into full sentences, vague spots get orange highlights with suggested answers, and Follow-up drafts the email and next meeting's agenda. Think a stripped-down calendar plus a per-meeting notepad.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 <style>
@@ -76,8 +76,9 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 #edInfo .acts{margin-bottom:18px}
 .padwrap{overflow-y:auto}
 .pad{position:relative;max-width:760px;margin:0 auto;min-height:100%}
-#mir,#txt{font:16px/1.75 var(--mono);padding:24px 24px 45vh;margin:0;border:0;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;tab-size:2;letter-spacing:0;min-height:100%}
-#mir{color:var(--ink)}
+#hl,#mir,#txt{font:16px/1.75 var(--mono);padding:24px 24px 45vh;margin:0;border:0;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;tab-size:2;letter-spacing:0;min-height:100%}
+#mir{color:var(--ink);position:relative}
+#hl{position:absolute;inset:0;color:transparent;pointer-events:none;overflow:hidden}
 #txt{position:absolute;inset:0;width:100%;height:100%;resize:none;background:none;color:transparent;caret-color:var(--ink);overflow:hidden;outline:none}
 #txt::placeholder{color:var(--mute)}
 #txt::selection{background:light-dark(rgb(0 0 0/.16),rgb(255 255 255/.24));color:transparent}
@@ -86,7 +87,35 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 #mir .h{font-weight:700}
 .hint{font-size:12px;color:var(--mute);text-align:center;padding:8px 12px;border-top:1px solid var(--line)}
 .hint b{color:var(--ink)}
-/* wrap up panel */
+/* AI highlights */
+:root{--hi:#ff7a00}
+#hl mark{color:transparent;background:none;border-radius:3px}
+#hl mark.gp{background:color-mix(in srgb,var(--hi) 26%,transparent);box-shadow:inset 0 -2px var(--hi)}
+#hl mark.gp.in{animation:gin .5s ease-out}
+@keyframes gin{from{background:transparent;box-shadow:inset 0 0 var(--hi)}}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:3}
+.bx{position:absolute;border:1.5px solid var(--ink);border-radius:6px;background-color:var(--soft);background-image:linear-gradient(90deg,transparent 30%,color-mix(in srgb,var(--hi) 22%,transparent) 50%,transparent 70%);background-size:200% 100%;opacity:0;
+  transition:left .3s cubic-bezier(.3,.7,.2,1),top .3s cubic-bezier(.3,.7,.2,1),width .3s cubic-bezier(.3,.7,.2,1),height .3s cubic-bezier(.3,.7,.2,1),opacity .22s;animation:shim 1.1s linear infinite}
+.bx.on{opacity:1}.bx.out{opacity:0}
+@keyframes shim{from{background-position:100% 0}to{background-position:-100% 0}}
+#aiS{min-height:32px;font-size:13px;color:var(--mute);padding:0 8px}
+#aiS:empty{display:none}
+#aiS.has{color:var(--ink);font-weight:700}
+#aiS.has::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--hi);margin-inline-end:6px}
+#pop{position:fixed;z-index:30;width:min(320px,calc(100vw - 16px));background:var(--bg);color:var(--ink);border:1px solid var(--ink);border-radius:12px;padding:12px;box-shadow:0 10px 28px rgb(0 0 0/.18);display:flex;flex-direction:column;gap:6px;animation:pin .14s ease-out}
+#pop[hidden]{display:none}
+@keyframes pin{from{opacity:0;transform:translateY(-4px)}}
+#pop .pq{font-weight:700;font-size:14px;line-height:1.35;margin-bottom:2px}
+#pop .pq::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--hi);margin-inline-end:7px;vertical-align:1px}
+#pop .op{min-height:36px;text-align:left;border:1px solid var(--line);font-size:14px;padding:4px 10px;line-height:1.3}
+#pop .op:hover,#pop .op:focus-visible{border-color:var(--hi);background:color-mix(in srgb,var(--hi) 12%,transparent);outline:none}
+#pop form{display:flex;gap:6px}
+#pop input{flex:1;min-height:36px;font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+#pop input:focus{border-color:var(--hi);outline:none}
+#pop form button{min-height:36px;padding:0 12px}
+#pop .dis{font-size:12px;color:var(--mute);min-height:28px;align-self:flex-start;padding:0 4px}
+.note{border:1px solid var(--hi);border-radius:10px;padding:10px 12px;font-size:14px}
+/* follow-up panel */
 #wuBtn{margin-inline-start:4px}
 #wu{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--bg);border-left:1px solid var(--ink);z-index:15;display:none;flex-direction:column}
 #wu.open{display:flex}
@@ -95,13 +124,6 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 #wuIn{padding:20px 24px 40px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px}
 #wuIn h4{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 #wuIn p{margin:0}
-.wq{border:1px solid var(--line);border-radius:12px;padding:14px}
-.wq .q{font-weight:700}
-.wq .why{font-size:13px;color:var(--mute);margin:2px 0 10px}
-.wq .sug{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.wq .sug button{min-height:32px;font-size:13px;border:1px solid var(--line);padding:0 10px}
-.wq .sug button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.wq input{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:0 12px}
 .box2{background:var(--soft);border-radius:10px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 .subj{font-weight:700;margin-bottom:8px}
 .ag{margin:0;padding-left:20px;display:grid;gap:8px}
@@ -130,9 +152,9 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
   #infoBtn{display:inline-flex;align-items:center}
   #edInfo{display:none;border-right:0;border-bottom:1px solid var(--line);max-height:45vh}
   #edInfo.show{display:block}
-  #mir,#txt{padding:16px 16px 45vh}
+  #hl,#mir,#txt{padding:16px 16px 45vh}
 }
-@media(prefers-reduced-motion:reduce){#det{transition:none}}
+@media(prefers-reduced-motion:reduce){#det,.bx{transition:none;animation:none}#hl mark.gp.in,#pop{animation:none}}
 </style>
 </head>
 <body>
@@ -154,16 +176,18 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 </aside>
 
 <section id="ed" aria-label="Notes">
-  <header><button id="edX">← Back</button><div id="edT"></div><span id="saved"></span><button class="bd" id="infoBtn">Info</button><button class="bd" id="scBtn">Shortcuts</button><button class="pri" id="wuBtn">Wrap up</button></header>
+  <header><button id="edX">← Back</button><div id="edT"></div><span id="saved"></span><button id="aiS" title="Jump to the next highlight"></button><button class="bd" id="infoBtn">Info</button><button class="bd" id="scBtn">Shortcuts</button><button class="pri" id="wuBtn">Follow-up</button></header>
   <div class="edb">
     <aside id="edInfo" aria-label="Meeting info"></aside>
-    <div class="padwrap" id="padwrap"><div class="pad"><pre id="mir" aria-hidden="true"></pre><textarea id="txt" spellcheck="true" placeholder="Type fast. Shorthand is fine — w/, f/u, nxt wk…"></textarea></div></div>
+    <div class="padwrap" id="padwrap"><div class="pad"><pre id="hl" aria-hidden="true"></pre><pre id="mir" aria-hidden="true"></pre><textarea id="txt" spellcheck="true" placeholder="Type fast. Shorthand is fine — w/, f/u, nxt wk…"></textarea><div id="fx" aria-hidden="true"></div></div></div>
   </div>
   <div class="hint" id="hint"></div>
 </section>
 
-<aside id="wu" aria-label="Wrap up">
-  <div class="top"><b>Wrap up</b><button id="wuX" aria-label="Close">✕</button></div>
+<div id="pop" role="dialog" aria-label="Add detail" hidden></div>
+
+<aside id="wu" aria-label="Follow-up">
+  <div class="top"><b>Follow-up</b><button id="wuX" aria-label="Close">✕</button></div>
   <div id="wuIn" aria-live="polite"></div>
 </aside>
 
@@ -387,7 +411,7 @@ let last=null,hintT=null;
 function hint(msg){
   const h=$("hint");clearTimeout(hintT);
   if(msg){h.replaceChildren(el("b",{textContent:msg}),"  ·  ⌫ to undo");hintT=setTimeout(()=>hint(),2500);return}
-  h.textContent=`**bold** ${K}B · *italic* ${K}I · ++underline++ ${K}U · "- " bullets · Tab / Shift+Tab indent · shorthand expands on space · autosaves`;
+  h.innerHTML=`**bold** ${K}B · *italic* ${K}I · ++underline++ ${K}U · "- " bullets · Tab indent · shorthand expands on space · paste gets cleaned up · <b style="color:var(--hi)">orange</b> = hover to add detail`;
 }
 function expandAt(endTok,caret,delim){
   if(!expandOn)return caret;
@@ -401,7 +425,7 @@ function expandAt(endTok,caret,delim){
   return caret+diff;
 }
 t.addEventListener("input",ev=>{
-  paint();scheduleSave();
+  paint();relocate();hlPaint();boxSync();scheduleSave();scheduleGaps();
   if(ev.inputType==="insertText"&&ev.data&&ev.data.length===1&&/[\s.,;:!?)]/.test(ev.data)&&t.selectionStart===t.selectionEnd){
     const c=t.selectionStart;expandAt(c-1,c,ev.data);
   }
@@ -445,18 +469,18 @@ function openNote(){
   $("edInfo").replaceChildren(info(cur,false));$("edInfo").classList.remove("show");
   let body=notes[cur.id]&&notes[cur.id].body;
   if(body==null){try{body=localStorage.getItem(LS+cur.id)}catch{}}
-  t.value=body??"";paint();hint();
-  $("ed").classList.add("open");t.focus();t.setSelectionRange(t.value.length,t.value.length);
+  t.value=body??"";paint();hint();aiReset();
+  $("ed").classList.add("open");t.focus();t.setSelectionRange(t.value.length,t.value.length);restoreGaps();
   if(body==null&&db&&uid)db.doc(`data/users/${uid}/${cur.id}`).get().then(s=>{if(cur&&s.exists&&!t.value){t.value=s.data().body||"";paint()}}).catch(()=>{});
 }
 function scheduleSave(){$("saved").textContent="…";clearTimeout(tmr);tmr=setTimeout(save,600)}
 async function save(){
-  clearTimeout(tmr);if(!cur)return;const body=t.value,e=cur;
+  clearTimeout(tmr);if(!cur)return;saveGaps();const body=t.value,e=cur;
   notes[e.id]={body};
   if(db&&uid){try{$("saved").textContent="Saving…";await db.doc(`data/users/${uid}/${e.id}`).set({body,title:e.title,start:e.s.getTime(),updated:Date.now()});if(cur===e)$("saved").textContent="Saved"}catch(x){$("saved").textContent="Not saved — "+(x&&x.message||"error")}}
   else{try{localStorage.setItem(LS+e.id,body);$("saved").textContent="Saved on this device"}catch{$("saved").textContent="Not saved"}}
 }
-function closeEd(){wuClose();save();$("ed").classList.remove("open");cur=null;if(sel)$("detIn").replaceChildren(info(sel,true));render()}
+function closeEd(){wuClose();save();aiReset();$("ed").classList.remove("open");cur=null;if(sel)$("detIn").replaceChildren(info(sel,true));render()}
 $("openNote").onclick=openNote;$("edX").onclick=closeEd;
 $("infoBtn").onclick=()=>$("edInfo").classList.toggle("show");
 
@@ -477,28 +501,247 @@ async function saveSc(){
 $("scBtn").onclick=openSc;$("scX").onclick=closeSc;$("scSave").onclick=saveSc;
 try{const s=JSON.parse(localStorage.getItem(LS+"_settings")||"null");if(s){custom=s.shortcuts||"";expandOn=s.expand!==false;buildDict()}}catch{}
 
-/* ---------- wrap up: notes -> questions -> follow-up email + next agenda ---------- */
+/* ---------- AI: request helper (the key stays on the server) ---------- */
+async function post(body,signal,retry){
+  let code="";try{code=localStorage.getItem(LS+"code")||""}catch{}
+  const r=await fetch("/api/wrapup",{method:"POST",signal,headers:Object.assign({"content-type":"application/json"},code?{"x-demo-code":code}:{}),body:JSON.stringify(body)});
+  if(r.status===401){
+    let j={};try{j=await r.clone().json()}catch{}
+    if(j.error==="passcode"){
+      if(retry)throw new Error("That passcode didn't work.");
+      const c=prompt("This demo needs a passcode:");
+      if(!c)throw Object.assign(new Error("AI is off until you enter the passcode."),{nopass:true});
+      try{localStorage.setItem(LS+"code",c.trim())}catch{}
+      return post(body,signal,true);
+    }
+  }
+  if(!r.ok){
+    let j={};try{j=await r.json()}catch{}
+    throw Object.assign(new Error(j.error||(r.status===404?"AI needs the hosted demo (no /api/wrapup here).":`Request failed (${r.status}).`)),{status:r.status});
+  }
+  return r;
+}
+const api=async(body,signal)=>(await post(body,signal)).json();
+const evPayload=e=>({title:e.title,when:e.allDay?fmtD(e.s):`${fmtD(e.s)} ${fmtT(e.s)}`,description:e.raw.description||"",
+  attendees:(e.raw.attendees||[]).filter(a=>!a.self).map(a=>({name:a.displayName||"",email:a.email||""}))});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- highlight layer: orange gaps + pending rewrites ---------- */
+const hl=$("hl"),fx=$("fx"),pop=$("pop");
+let gaps=[],pend=[],gid=0,aiOff=false;
+function locate(q,near){
+  const v=t.value;
+  if(near!=null&&v.substr(near,q.length)===q)return near;
+  let best=-1,i=v.indexOf(q);
+  while(i>=0){if(best<0||Math.abs(i-near)<Math.abs(best-near))best=i;i=v.indexOf(q,i+1)}
+  return best;
+}
+function relocate(){
+  gaps=gaps.filter(g=>{const s=locate(g.quote,g.s);if(s<0)return false;g.s=s;return true});
+  pend=pend.filter(p=>{const s=locate(p.text,p.s);if(s<0){p.box&&p.box.classList.replace("on","out");return false}p.s=s;return true});
+  if(popG&&!gaps.includes(popG))closePop();
+  gapStatus();
+}
+function hlPaint(){
+  const v=t.value,R=[];
+  pend.forEach(p=>R.push({s:p.s,e:p.s+p.text.length,c:"pd",k:p.k}));
+  gaps.forEach(g=>{const e=g.s+g.quote.length;if(!R.some(r=>g.s<r.e&&e>r.s))R.push({s:g.s,e,c:"gp"+(g.fresh?" in":""),k:g.id})});
+  R.sort((a,b)=>a.s-b.s);
+  let h="",i=0;
+  for(const r of R){if(r.s<i)continue;h+=esc(v.slice(i,r.s))+`<mark class="${r.c}" data-k="${r.k}">${esc(v.slice(r.s,r.e))}</mark>`;i=r.e}
+  hl.innerHTML=h+esc(v.slice(i))+"\n ";
+}
+const mk=k=>hl.querySelector(`mark[data-k="${k}"]`);
+function markRect(k){
+  const m=mk(k);if(!m)return null;
+  const r=m.getBoundingClientRect(),o=fx.getBoundingClientRect();
+  return{l:r.left-o.left,t:r.top-o.top,w:r.width,h:r.height};
+}
+const place=(b,r)=>Object.assign(b.style,{left:r.l-3+"px",top:r.t-1+"px",width:r.w+6+"px",height:r.h+2+"px"});
+function boxSync(){pend.forEach(p=>{if(p.box&&p.box.classList.contains("on")){const r=markRect(p.k);if(r)place(p.box,r)}})}
+
+/* The box grows over the old text, shimmers while the new text is fetched,
+   then reshapes to fit the new text and fades away. */
+async function swapRange(s,text,getNew){
+  const p={k:"p"+(++gid),s,text,e0:cur};pend.push(p);hlPaint();
+  const b=el("div",{className:"bx"});fx.append(b);p.box=b;
+  const r=markRect(p.k);
+  if(r){place(b,{...r,w:0});b.getBoundingClientRect();b.classList.add("on");place(b,r)}
+  let out=null,msg="";
+  try{[out]=await Promise.all([getNew(),sleep(340)])}catch(x){msg=x.message;if(x.nopass)aiOff=true}
+  const ok=out!=null&&cur===p.e0&&pend.includes(p)&&t.value.substr(p.s,p.text.length)===p.text;
+  if(ok&&out!==p.text){
+    const a=p.s,end=a+p.text.length,ss=t.selectionStart,se=t.selectionEnd,d=out.length-p.text.length;
+    const adj=i=>i<=a?i:i>=end?i+d:a+out.length;
+    p.text=out;rep(a,end,out,adj(ss),adj(se)); // input event repaints and slides the box to the new size
+  }
+  if(msg)hint(msg);
+  if(ok)await sleep(420);
+  b.classList.remove("on");b.classList.add("out");
+  await sleep(240);b.remove();
+  if(pend.includes(p)){pend=pend.filter(x=>x!==p);hlPaint()}
+}
+
+/* ---------- paste: instant shorthand expansion, then AI cleanup ---------- */
+function expandAll(str){
+  if(!expandOn)return str;
+  return str.replace(/(^|[\s(\["'*_+])([^\s()\[\]"'*_+]+?)(?=[.,;:!?)\]"'*_+]*(?:\s|$))/g,(m,pre,core,off,all)=>{
+    if(core.length===1&&(core!==core.toLowerCase()||all[off+m.length]==="."))return m;
+    const o=DICT[core.toLowerCase()];
+    return o==null||o===core?m:pre+caseLike(core,o);
+  });
+}
+t.addEventListener("paste",ev=>{
+  const raw=ev.clipboardData&&ev.clipboardData.getData("text/plain");
+  if(!raw||raw.trim().length<4)return;
+  ev.preventDefault();last=null;
+  const txt=expandAll(raw.replace(/\r\n?/g,"\n")),s=t.selectionStart;
+  rep(s,t.selectionEnd,txt,s+txt.length);
+  if(aiOff||!cur)return;
+  swapRange(s,txt,async()=>{const j=await api({step:"clean",text:txt});return j.text||txt});
+});
+
+/* ---------- gaps: streamed one by one, highlighted as they arrive ---------- */
+let gapRun=0,gapAbort=null,gapT=null,lastChecked="",skipQ=[],gapBusy=false;
+function gapStatus(busy){
+  busy=busy??gapBusy;const b=$("aiS"),n=gaps.length;
+  b.className=n?"has":busy?"spin":"";
+  b.textContent=n?`${n} to clarify`:busy?"Reading":"";
+}
+function scheduleGaps(ms){clearTimeout(gapT);if(aiOff||!cur)return;gapT=setTimeout(checkGaps,ms??2200)}
+async function checkGaps(){
+  if(!cur||aiOff)return;
+  if(pend.length)return scheduleGaps(800);
+  const v=t.value;if(v.trim().length<20||v===lastChecked)return;
+  lastChecked=v;if(gapAbort)gapAbort.abort();
+  const ac=gapAbort=new AbortController(),run=++gapRun,e=cur,seen=new Set();
+  gapBusy=true;gapStatus();
+  try{
+    const r=await post({step:"gaps",notes:v,event:evPayload(e),skip:skipQ},ac.signal);
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+    for(;;){
+      const {done,value}=await rd.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.indexOf("\n"))>=0){onGap(buf.slice(0,i),seen,run);buf=buf.slice(i+1)}
+    }
+    onGap(buf,seen,run);
+    if(run!==gapRun||cur!==e)return;
+    gaps=gaps.filter(g=>seen.has(g.id));if(popG&&!gaps.includes(popG))closePop();
+    hlPaint();saveGaps();
+  }catch(x){
+    if(x.name==="AbortError"||run!==gapRun)return;
+    gapBusy=false;
+    if(x.nopass||x.status===404)aiOff=true;
+    hint(x.message);
+  }
+  if(run===gapRun){gapBusy=false;gapStatus()}
+}
+function onGap(line,seen,run){
+  if(run!==gapRun||!line.trim())return;
+  let o;try{o=JSON.parse(line)}catch{return}
+  if(o.error)throw new Error(o.error);
+  if(!o.quote||!o.q)return;
+  const v=t.value;let s=v.indexOf(o.quote);
+  if(s<0){s=v.toLowerCase().indexOf(o.quote.toLowerCase());if(s<0)return}
+  const quote=v.substr(s,o.quote.length);
+  let g=gaps.find(x=>x.quote===quote);
+  if(g){g.q=o.q;g.options=o.options||[]}
+  else{g={id:"g"+(++gid),quote,s,q:o.q,options:o.options||[],fresh:true};gaps.push(g);setTimeout(()=>{g.fresh=false},600)}
+  seen.add(g.id);hlPaint();boxSync();gapStatus();
+}
+function saveGaps(){
+  if(!cur)return;
+  try{localStorage.setItem(LS+"gaps:"+cur.id,JSON.stringify({text:lastChecked,skip:skipQ.slice(-30),gaps:gaps.map(({quote,s,q,options})=>({quote,s,q,options}))}))}catch{}
+}
+function restoreGaps(){
+  let d=null;try{d=JSON.parse(localStorage.getItem(LS+"gaps:"+cur.id)||"null")}catch{}
+  if(d){
+    skipQ=d.skip||[];lastChecked=d.text||"";
+    (d.gaps||[]).forEach(x=>{const s=locate(x.quote,x.s);if(s>=0)gaps.push({...x,s,id:"g"+(++gid)})});
+  }
+  hlPaint();gapStatus();scheduleGaps(400);
+}
+function aiReset(){
+  gapRun++;gapBusy=false;if(gapAbort)gapAbort.abort();clearTimeout(gapT);
+  gaps=[];pend=[];fx.replaceChildren();closePop();lastChecked="";skipQ=[];
+  hlPaint();gapStatus();
+}
+
+/* ---------- hover / tap a highlight: suggested answers + free text ---------- */
+let popG=null,popBy="",popT=null;
+function closePop(){clearTimeout(popT);pop.hidden=true;popG=null;popBy=""}
+function laterClose(){clearTimeout(popT);popT=setTimeout(()=>{if(!pop.contains(document.activeElement))closePop()},260)}
+function openPop(g,r,by){
+  clearTimeout(popT);
+  if(popG===g){popBy=by||popBy;return}
+  popG=g;popBy=by;
+  const inp=el("input",{placeholder:"Type the detail…","aria-label":"Your answer"});
+  const form=el("form",null,inp,el("button",{className:"pri",type:"submit",textContent:"↵","aria-label":"Add"}));
+  form.onsubmit=ev=>{ev.preventDefault();const a=inp.value.trim();if(a)answerTyped(g,a)};
+  pop.replaceChildren(
+    el("div",{className:"pq",textContent:g.q}),
+    ...g.options.map(o=>el("button",{className:"op",type:"button",textContent:o.a,title:o.fill,onclick:()=>answerWith(g,o.fill)})),
+    form,
+    el("button",{className:"dis",type:"button",textContent:"Not needed",onclick:()=>{dismiss(g);t.focus()}}));
+  pop.hidden=false;
+  const w=pop.offsetWidth,h=pop.offsetHeight;
+  let top=r.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-6);
+  pop.style.left=Math.min(Math.max(8,r.left),innerWidth-w-8)+"px";pop.style.top=top+"px";
+}
+function gapAt(x,y){
+  for(const m of hl.querySelectorAll("mark.gp"))
+    for(const r of m.getClientRects())
+      if(x>=r.left-1&&x<=r.right+1&&y>=r.top-2&&y<=r.bottom+2)return{g:gaps.find(g=>g.id===m.dataset.k),r};
+  return null;
+}
+t.addEventListener("mousemove",ev=>{
+  const h=gapAt(ev.clientX,ev.clientY);
+  if(h&&h.g)return openPop(h.g,h.r,"hover");
+  if(popG&&popBy==="hover"&&!pop.matches(":hover"))laterClose();
+});
+t.addEventListener("mouseleave",()=>{if(popG&&popBy==="hover")laterClose()});
+pop.addEventListener("mouseenter",()=>clearTimeout(popT));
+pop.addEventListener("mouseleave",()=>{if(popBy==="hover")laterClose()});
+function caretCheck(){
+  const c=t.selectionStart;if(c!==t.selectionEnd)return;
+  const g=gaps.find(g=>c>g.s&&c<g.s+g.quote.length);
+  if(g){const m=mk(g.id);if(m)openPop(g,m.getClientRects()[0]||m.getBoundingClientRect(),"caret")}
+  else if(popBy==="caret")closePop();
+}
+t.addEventListener("click",caretCheck);
+t.addEventListener("keyup",ev=>{if(/^Arrow|^Home$|^End$/.test(ev.key))caretCheck()});
+$("padwrap").addEventListener("scroll",()=>{if(popG&&!pop.contains(document.activeElement))closePop()},{passive:true});
+addEventListener("resize",()=>{boxSync();closePop()});
+
+function resolve(g){skipQ.push(g.q);gaps=gaps.filter(x=>x!==g);closePop();gapStatus();saveGaps()}
+function answerWith(g,fill){
+  if(!gaps.includes(g))return;
+  const s=locate(g.quote,g.s);resolve(g);if(s<0)return;
+  swapRange(s,g.quote,async()=>fill);
+}
+function answerTyped(g,a){
+  if(!gaps.includes(g))return;
+  const s=locate(g.quote,g.s);resolve(g);if(s<0)return;
+  swapRange(s,g.quote,async()=>{
+    if(aiOff)return`${g.quote} (${a})`;
+    try{const j=await api({step:"fill",notes:t.value,event:evPayload(cur),quote:g.quote,q:g.q,answer:a});return j.text||`${g.quote} (${a})`}
+    catch(x){hint(x.message);return`${g.quote} (${a})`}
+  });
+}
+function dismiss(g){resolve(g);hlPaint()}
+$("aiS").onclick=()=>{
+  if(!gaps.length)return;
+  const c=t.selectionStart,list=[...gaps].sort((a,b)=>a.s-b.s),g=list.find(x=>x.s>c)||list[0],m=mk(g.id);
+  t.focus();t.setSelectionRange(g.s+1,g.s+1);
+  if(m){m.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});setTimeout(()=>{const n=mk(g.id);if(n)openPop(g,n.getClientRects()[0],"caret")},350)}
+};
+
+/* ---------- follow-up: email + next meeting agenda ---------- */
 let wuRun=0;
 const wuIn=$("wuIn");
 function wuShow(...kids){wuIn.replaceChildren(...kids)}
 const spin=t=>el("p",{className:"spin",textContent:t});
 const btn=(label,fn,cls)=>el("button",{className:cls||"bd",textContent:label,onclick:fn});
-async function api(body,retry){
-  let code="";try{code=localStorage.getItem(LS+"code")||""}catch{}
-  const r=await fetch("/api/wrapup",{method:"POST",headers:Object.assign({"content-type":"application/json"},code?{"x-demo-code":code}:{}),body:JSON.stringify(body)});
-  let j={};try{j=await r.json()}catch{}
-  if(r.status===401&&j.error==="passcode"){
-    if(retry)throw new Error("That passcode didn't work.");
-    const c=prompt("This demo needs a passcode:");
-    if(!c)throw new Error("A passcode is needed to use Wrap up.");
-    try{localStorage.setItem(LS+"code",c.trim())}catch{}
-    return api(body,true);
-  }
-  if(!r.ok)throw new Error(j.error||(r.status===404?"Wrap up needs the hosted demo (the /api/wrapup function isn't here).":`Request failed (${r.status}).`));
-  return j;
-}
-const evPayload=e=>({title:e.title,when:e.allDay?fmtD(e.s):`${fmtD(e.s)} ${fmtT(e.s)}`,description:e.raw.description||"",
-  attendees:(e.raw.attendees||[]).filter(a=>!a.self).map(a=>({name:a.displayName||"",email:a.email||""}))});
 const guests=e=>(e.raw.attendees||[]).filter(a=>!a.self).map(a=>a.email).filter(Boolean);
 function nextMeeting(e){
   const g=new Set(guests(e));if(!g.size)return null;
@@ -513,27 +756,11 @@ async function wrapUp(){
   const e=cur,notesTxt=t.value.trim(),run=++wuRun;
   $("wu").classList.add("open");
   if(!notesTxt)return wuShow(el("p",{textContent:"Write a few rough notes first — shorthand is fine."}));
-  wuShow(spin("Reading your notes"));
-  let g;
-  try{g=await api({step:"questions",notes:notesTxt,event:evPayload(e)})}catch(x){if(run===wuRun)fail(x.message,wrapUp);return}
-  if(run!==wuRun)return;
-  const sum=el("section",null,el("h4",{textContent:"What happened"}),el("p",{textContent:g.summary||""}));
-  if(!g.questions||!g.questions.length)return draft(e,notesTxt,g,[],sum);
-  const inputs=g.questions.map(q=>{
-    const inp=el("input",{placeholder:"Your answer (or leave blank)"});
-    const sug=el("div",{className:"sug"},...(q.suggestions||[]).map(sv=>{const b=el("button",{textContent:sv,type:"button"});b.onclick=()=>{inp.value=sv;sug.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))};return b}));
-    return{q:q.question,inp,node:el("div",{className:"wq"},el("div",{className:"q",textContent:q.question}),el("div",{className:"why",textContent:q.why||""}),sug,inp)};
-  });
-  const go=()=>draft(e,notesTxt,g,inputs.map(x=>({q:x.q,a:x.inp.value.trim()})),sum);
-  wuShow(sum,el("section",null,el("h4",{textContent:`Quick check (${inputs.length})`}),...inputs.map(x=>x.node)),
-    el("div",{className:"row"},btn("Draft follow-up",go,"pri"),btn("Skip, draft anyway",()=>{inputs.forEach(x=>x.inp.value="");go()})));
-  inputs[0].inp.focus();
-}
-async function draft(e,notesTxt,g,answers,sum){
-  const run=++wuRun;
-  wuShow(sum,spin("Drafting the email and next agenda"));
+  const open=gaps.length?el("div",{className:"note"},`${gaps.length} orange highlight${gaps.length>1?"s":""} still open — answering makes this sharper. `,
+    btn("Answer first",()=>{wuClose();$("aiS").click()},"bd")):null;
+  wuShow(...[open,spin("Drafting the email and next agenda")].filter(Boolean));
   let d;
-  try{d=await api({step:"draft",notes:notesTxt,event:evPayload(e),facts:g.facts,answers})}catch(x){if(run===wuRun)fail(x.message,()=>draft(e,notesTxt,g,answers,sum));return}
+  try{d=await api({step:"draft",notes:notesTxt,event:evPayload(e)})}catch(x){if(run===wuRun)fail(x.message,wrapUp);return}
   if(run!==wuRun)return;
   const em=d.email||{},ag=d.agenda||{items:[]};
   const emailTxt=`Subject: ${em.subject||""}\n\n${em.body||""}`;
@@ -552,13 +779,13 @@ async function draft(e,notesTxt,g,answers,sum){
     },"pri");
     agActs.prepend(add);
   }
-  wuShow(sum,
+  wuShow(...[open,
     el("section",null,el("h4",{textContent:"Follow-up email"}),el("div",{className:"box2"},el("div",{className:"subj",textContent:em.subject||""}),document.createTextNode(em.body||"")),
       el("div",{className:"row",style:"margin-top:8px"},copyBtn("Copy email",()=>emailTxt),mail)),
     el("section",null,el("h4",{textContent:`Next meeting agenda${nx?"":" (no follow-up meeting booked yet)"}`}),
       el("div",{className:"box2"},el("div",{className:"subj",textContent:ag.title||""}),el("ol",{className:"ag"},...(ag.items||[]).map(i=>el("li",null,document.createTextNode(`${i.topic} · ${i.minutes}m`),el("small",{textContent:i.goal}))))),
       el("div",{style:"margin-top:8px"},agActs)),
-    el("div",{className:"row"},btn("Start over",wrapUp)));
+    el("div",{className:"row"},btn("Redraft",wrapUp))].filter(Boolean));
 }
 function wuClose(){wuRun++;$("wu").classList.remove("open")}
 $("wuBtn").onclick=wrapUp;$("wuX").onclick=wuClose;
@@ -566,6 +793,7 @@ $("wuBtn").onclick=wrapUp;$("wuX").onclick=wuClose;
 addEventListener("keydown",ev=>{
   if(ev.key!=="Escape")return;
   if($("sc").classList.contains("open"))closeSc();
+  else if(!pop.hidden){closePop();t.focus()}
   else if($("wu").classList.contains("open"))wuClose();
   else if($("ed").classList.contains("open"))closeEd();
   else if(sel)hide();
