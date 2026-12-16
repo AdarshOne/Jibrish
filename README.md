@@ -1,11 +1,14 @@
 # Jibrish
 
-Minimal black-and-white sales-call tracker: a week of meetings, the details for each one, and a fast shorthand notepad (instant expand, `- ` bullets, Tab indent, Ctrl+B/I/U).
+Minimal black-and-white sales-call tracker: a week of meetings, a **Clients** view, and a fast shorthand notepad that opens as a centred popup from the meeting (instant expand, `- ` bullets, Tab indent, Ctrl+B/I/U).
 
 AI in the notepad (Claude Haiku 5.5, through the server function below):
 1. **Paste cleanup.** Pasted text expands shorthand instantly in the browser. Then the AI rewrites it into full sentences, and a box animates over the text being replaced.
-2. **Orange highlights.** A few seconds after you stop typing, vague or missing details get highlighted in orange. They stream in one at a time as the model writes them. Hover (or tap) a highlight to pick a suggested answer, type your own, or mark it "Not needed". The text is rewritten in place with the same box animation.
+2. **Orange underlines.** A few seconds after you stop typing, vague or missing details get underlined in orange. Hovering one also tints the whole sentence it belongs to. They stream in one at a time as the model writes them. Hover (or tap) a highlight to pick a suggested answer, type your own, or mark it "Not needed". The text is rewritten in place with the same box animation.
 3. **Follow-up** drafts the email (copy it, or open it in your mail app) and an agenda for the next meeting with the same people, which you can add to that meeting's notes in one click.
+4. **Action items, per client.** When you close a meeting's notes, the AI pulls out the to-dos and adds them to that client's running list, which carries across every call with them. Items that need an answer from someone else (e.g. "compliance has to review, but he didn't say who") are underlined in orange and get a **Draft ✉** button. It writes a short message to the right person, which you can edit, copy, open in your mail app or mark as sent. You can also add, tick off or delete items by hand.
+
+**Clients view** (toggle next to the logo): one card per client with the next booked meeting, the last one, and the open action items.
 
 The calendar is **demo data** (fictional companies, placed around today). Notes are saved in your browser's localStorage.
 

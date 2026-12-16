@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jibrish</title>
-<meta name="claude:search" content="Jibrish is a black-and-white sales-meeting tracker. It shows upcoming meetings (demo data) in a week grid; clicking one shows its details, and a separate notes pad takes fast shorthand that expands into full words, pasted text is cleaned up into full sentences, vague spots get orange highlights with suggested answers, and Follow-up drafts the email and next meeting's agenda. Think a stripped-down calendar plus a per-meeting notepad.">
+<meta name="claude:search" content="Jibrish is a black-and-white sales-meeting tracker. It shows upcoming meetings (demo data) in a week grid; clicking one shows its details, and a separate notes pad takes fast shorthand that expands into full words, pasted text is cleaned up into full sentences, vague spots get orange highlights with suggested answers, and Follow-up drafts the email and next meeting's agenda. A Clients view lists each client with their next meeting and a running list of action items, and items that need someone else can be turned into a drafted message. Think a stripped-down calendar plus a per-meeting notepad and a light client tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 <style>
@@ -65,8 +65,10 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 .ppl li{display:flex;justify-content:space-between;gap:8px;font-size:15px}
 .ppl em{font-style:normal;font-size:12px;color:var(--mute)}
 /* editor */
-#ed{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column}
+#ed{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:10;display:none;align-items:center;justify-content:center;padding:28px}
 #ed.open{display:flex}
+.edcard{background:var(--bg);border:1px solid var(--ink);border-radius:16px;width:min(1140px,100%);height:min(880px,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgb(0 0 0/.3);animation:edin .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes edin{from{opacity:0;transform:translate(var(--dx,0),var(--dy,0)) scale(.35)}}
 #edT{font-weight:800;font-size:18px;margin-inline-end:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #saved{font-size:13px;color:var(--mute)}
 #infoBtn{display:none}
@@ -90,9 +92,12 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 /* AI highlights */
 :root{--hi:#ff7a00}
 #hl mark{color:transparent;background:none;border-radius:3px}
-#hl mark.gp{background:color-mix(in srgb,var(--hi) 26%,transparent);box-shadow:inset 0 -2px var(--hi)}
+#hl mark.gp{box-shadow:inset 0 -2px var(--hi);border-radius:0}
+#hl mark.gp.on{box-shadow:inset 0 -3px var(--hi)}
+#hl mark.st{background:color-mix(in srgb,var(--hi) 20%,transparent);border-radius:4px;box-shadow:0 0 0 2px color-mix(in srgb,var(--hi) 20%,transparent);animation:stin .18s ease-out}
+@keyframes stin{from{background:transparent;box-shadow:0 0 0 2px transparent}}
 #hl mark.gp.in{animation:gin .5s ease-out}
-@keyframes gin{from{background:transparent;box-shadow:inset 0 0 var(--hi)}}
+@keyframes gin{from{box-shadow:inset 0 0 var(--hi)}}
 #fx{position:absolute;inset:0;pointer-events:none;z-index:3}
 .bx{position:absolute;border:1.5px solid var(--ink);border-radius:6px;background-color:var(--soft);background-image:linear-gradient(90deg,transparent 30%,color-mix(in srgb,var(--hi) 22%,transparent) 50%,transparent 70%);background-size:200% 100%;opacity:0;
   transition:left .3s cubic-bezier(.3,.7,.2,1),top .3s cubic-bezier(.3,.7,.2,1),width .3s cubic-bezier(.3,.7,.2,1),height .3s cubic-bezier(.3,.7,.2,1),opacity .22s;animation:shim 1.1s linear infinite}
@@ -115,6 +120,48 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 #pop form button{min-height:36px;padding:0 12px}
 #pop .dis{font-size:12px;color:var(--mute);min-height:28px;align-self:flex-start;padding:0 4px}
 .note{border:1px solid var(--hi);border-radius:10px;padding:10px 12px;font-size:14px}
+/* view switch + clients */
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;padding:3px;margin-inline-end:8px}
+.seg button{min-height:36px;border-radius:9px;padding:0 14px;font-size:14px;font-weight:700;color:var(--mute)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+body.cv #cal,body:not(.cv) #clients{display:none}
+body.cv .nav,body.cv #range{visibility:hidden}
+#clients{flex:1;overflow-y:auto;padding:20px 16px 60px}
+#cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;max-width:1320px;margin:0 auto;align-items:start}
+.cc{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.cc h3{margin:0;font-size:20px;letter-spacing:-.01em}
+.ppl2{font-size:13px;color:var(--mute)}
+.stats{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.stats span{border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.stats .ask{border-color:var(--hi)}
+.mrow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:left;width:100%;min-height:52px;font-size:14px;font-weight:600}
+.mrow:hover{border-color:var(--ink)}
+.mrow small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.mrow .tag{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);width:34px;flex:none}
+.none{margin:0;font-size:13px;color:var(--mute)}
+.lbl{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;font-weight:600;display:flex;justify-content:space-between;gap:8px;margin:0 0 4px}
+.tds{display:flex;flex-direction:column;gap:4px}
+#edTodos{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+.tdl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.td{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:14px;line-height:1.35}
+.td input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--ink);flex:none}
+.td .tx{flex:1}
+.td.ask .tx{box-shadow:inset 0 -2px var(--hi)}
+.td .who{display:block;font-size:12px;color:var(--mute)}
+.td.done .tx{text-decoration:line-through;color:var(--mute)}
+.td button{min-height:28px;padding:0 8px;font-size:12px;border:1px solid var(--line);border-radius:8px;flex:none}
+.td button:hover{border-color:var(--ink)}
+.td .x{border:0;color:var(--mute);opacity:.6}
+.tdd summary{font-size:12px;color:var(--mute);cursor:pointer;min-height:28px}
+.tadd input{width:100%;min-height:36px;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px dashed var(--line);border-radius:8px;padding:0 10px}
+.tadd input:focus{border-style:solid;border-color:var(--ink);outline:none}
+#nd{position:fixed;inset:0;background:rgb(0 0 0/.4);z-index:25;display:none;align-items:center;justify-content:center;padding:16px}
+#nd.open{display:flex}
+#ndIn{background:var(--bg);border:1px solid var(--ink);border-radius:14px;width:min(560px,100%);max-height:90vh;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:10px}
+#ndIn h3{margin:0;font-size:20px}
+.ndi{margin:0;font-size:14px;color:var(--mute);border-left:3px solid var(--hi);padding-left:10px}
+#ndIn input,#ndIn textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+#ndIn textarea{min-height:170px;resize:vertical;line-height:1.5}
 /* follow-up panel */
 #wuBtn{margin-inline-start:4px}
 #wu{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--bg);border-left:1px solid var(--ink);z-index:15;display:none;flex-direction:column}
@@ -148,18 +195,20 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 #builtIn{font:13px/1.7 var(--mono);columns:2 220px;color:var(--mute)}
 #builtIn b{color:var(--ink);font-weight:700}
 @media(max-width:800px){
+  #ed{padding:0}.edcard{border-radius:0;border:0;height:100%}
   .edb{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   #infoBtn{display:inline-flex;align-items:center}
   #edInfo{display:none;border-right:0;border-bottom:1px solid var(--line);max-height:45vh}
   #edInfo.show{display:block}
   #hl,#mir,#txt{padding:16px 16px 45vh}
 }
-@media(prefers-reduced-motion:reduce){#det,.bx{transition:none;animation:none}#hl mark.gp.in,#pop{animation:none}}
+@media(prefers-reduced-motion:reduce){#det,.bx{transition:none;animation:none}#hl mark,#pop,.edcard{animation:none}}
 </style>
 </head>
 <body>
 <header>
   <h1><span>Jibrish</span></h1>
+  <div class="seg"><button id="vWeek" class="on" aria-pressed="true">Week</button><button id="vCli" aria-pressed="false">Clients</button></div>
   <div id="range">This week</div>
   <div class="nav"><button class="bd" id="prev" aria-label="Previous">‹</button><button class="bd" id="today">Today</button><button class="bd" id="next" aria-label="Next">›</button></div>
   <div id="status"></div>
@@ -169,6 +218,7 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
   <div class="alld" id="alld"></div>
   <div id="body"><div class="grid" id="grid"></div></div>
 </main>
+<main id="clients" aria-label="Clients"><div id="cgrid"></div></main>
 
 <aside id="det" aria-label="Meeting details">
   <div class="top"><button class="pri" id="openNote">Open notes</button><button id="detX" aria-label="Close">✕</button></div>
@@ -176,14 +226,17 @@ dd.pv{font:13px/1.6 var(--mono);background:var(--soft);padding:10px 12px;border-
 </aside>
 
 <section id="ed" aria-label="Notes">
-  <header><button id="edX">← Back</button><div id="edT"></div><span id="saved"></span><button id="aiS" title="Jump to the next highlight"></button><button class="bd" id="infoBtn">Info</button><button class="bd" id="scBtn">Shortcuts</button><button class="pri" id="wuBtn">Follow-up</button></header>
+ <div class="edcard" role="dialog" aria-modal="true" aria-labelledby="edT">
+  <header><button id="edX">✕ Close</button><div id="edT"></div><span id="saved"></span><button id="aiS" title="Jump to the next highlight"></button><button class="bd" id="infoBtn">Info</button><button class="bd" id="scBtn">Shortcuts</button><button class="pri" id="wuBtn">Follow-up</button></header>
   <div class="edb">
     <aside id="edInfo" aria-label="Meeting info"></aside>
     <div class="padwrap" id="padwrap"><div class="pad"><pre id="hl" aria-hidden="true"></pre><pre id="mir" aria-hidden="true"></pre><textarea id="txt" spellcheck="true" placeholder="Type fast. Shorthand is fine — w/, f/u, nxt wk…"></textarea><div id="fx" aria-hidden="true"></div></div></div>
   </div>
   <div class="hint" id="hint"></div>
+ </div>
 </section>
 
+<div id="nd" role="dialog" aria-modal="true" aria-label="Draft follow-up"><div id="ndIn"></div></div>
 <div id="pop" role="dialog" aria-label="Add detail" hidden></div>
 
 <aside id="wu" aria-label="Follow-up">
@@ -295,7 +348,7 @@ const DEMO=[
  {id:"vela-1",d:-2,h:13,m:30,t:"Discovery: Vela Coffee Co.",who:[P("Ana Lima","ana@velacoffee.example")],desc:"Replied to cold outbound. 6 cafes in the east end.",
   note:"ana, owner. 6 cafes, wants 2 more by summer\n- staff schedule + supplier calls all in her head\n- tried notion, gave up after 2 wks\n- price sensitive af, asked if theres a free plan\n- she'll think abt it, no date"},
  {id:"brightpath-1",d:-2,h:14.5,m:30,t:"Intro: Brightpath Dental",who:[LENA,MARCO],desc:"Referral from Priya. 3 clinics.",
-  note:"lena + marco. 3 clinics, front desk does all the calls\n- issue: follow ups r late, patients ghost\n- marco handles $$, asked abt annual pricing\n- concern: hipaa?? need to check\n- f/u w/ pricing + security doc"},
+  note:"lena + marco. 3 clinics, front desk does all the calls\n- issue: follow ups r late, patients ghost\n- marco handles $$, asked abt annual pricing\n- concern: hipaa?? need to check\n- compliance has to review b4 anything touches real patient data, marco didnt say who\n- f/u w/ pricing + security doc"},
  {id:"acme-1",d:-1,h:10,m:30,t:"Discovery: Acme Logistics",who:[SAM],desc:"Inbound from website. Ops team, ~40 drivers.",
   note:"talked w/ sam, ops mgr @ acme. 40 drivers, dispatch is all whatsapp + sheets rn\n- pain: missed handoffs, ppl dont see notes b4 calls\n- tried hubspot, too heavy, team hated it\n- budget idk, said few hundred/mo prob fine\n- dm = sam's boss (coo?) not sure name\n- wants demo for team nxt wk\nlowkey sold on the speed thing"},
  {id:"focus-1",d:0,h:9,m:90,t:"Focus: outbound list",who:[],desc:""},
@@ -463,10 +516,12 @@ t.addEventListener("mousedown",()=>{last=null});
 
 /* notes storage */
 let cur=null,tmr=null;
-function openNote(){
+function openNote(from){
   if(!sel)return;cur=sel;
+  const src=(from&&from.getBoundingClientRect)?from:document.activeElement,rc=src&&src.getBoundingClientRect?src.getBoundingClientRect():null;
+  const card=document.querySelector(".edcard");if(rc&&rc.width){card.style.setProperty("--dx",Math.round(rc.left+rc.width/2-innerWidth/2)+"px");card.style.setProperty("--dy",Math.round(rc.top+rc.height/2-innerHeight/2)+"px")}
   $("edT").textContent=cur.title;$("saved").textContent="";
-  $("edInfo").replaceChildren(info(cur,false));$("edInfo").classList.remove("show");
+  $("edInfo").replaceChildren(info(cur,false),todoSection(clientOf(cur),cur));$("edInfo").classList.remove("show");
   let body=notes[cur.id]&&notes[cur.id].body;
   if(body==null){try{body=localStorage.getItem(LS+cur.id)}catch{}}
   t.value=body??"";paint();hint();aiReset();
@@ -480,8 +535,10 @@ async function save(){
   if(db&&uid){try{$("saved").textContent="Saving…";await db.doc(`data/users/${uid}/${e.id}`).set({body,title:e.title,start:e.s.getTime(),updated:Date.now()});if(cur===e)$("saved").textContent="Saved"}catch(x){$("saved").textContent="Not saved — "+(x&&x.message||"error")}}
   else{try{localStorage.setItem(LS+e.id,body);$("saved").textContent="Saved on this device"}catch{$("saved").textContent="Not saved"}}
 }
-function closeEd(){wuClose();save();aiReset();$("ed").classList.remove("open");cur=null;if(sel)$("detIn").replaceChildren(info(sel,true));render()}
-$("openNote").onclick=openNote;$("edX").onclick=closeEd;
+function closeEd(){const e=cur,body=t.value;wuClose();save();aiReset();$("ed").classList.remove("open");cur=null;if(sel)$("detIn").replaceChildren(info(sel,true));if(document.body.classList.contains("cv"))renderClients();else render();if(e)extractActions(e,body)}
+$("openNote").onclick=()=>openNote();
+$("ed").addEventListener("mousedown",ev=>{if(ev.target===$("ed"))closeEd()});
+$("edX").onclick=closeEd;
 $("infoBtn").onclick=()=>$("edInfo").classList.toggle("show");
 
 /* shortcuts dialog */
@@ -542,14 +599,23 @@ function relocate(){
   if(popG&&!gaps.includes(popG))closePop();
   gapStatus();
 }
+function sentenceOf(g){
+  const v=t.value;let a=g.s,b=g.s+g.quote.length;
+  while(a>0&&v[a-1]!=="\n"&&!(a>1&&/[.!?;]/.test(v[a-2])&&/\s/.test(v[a-1])))a--;
+  const lead=v.slice(a,b).match(/^\s*(?:[-*]\s+)?/)[0].length;a+=lead;
+  while(b<v.length&&v[b]!=="\n"&&!(/[.!?;]/.test(v[b])&&(b+1>=v.length||/\s/.test(v[b+1]))))b++;
+  if(b<v.length&&/[.!?]/.test(v[b]))b++;
+  return{s:Math.min(a,g.s),e:Math.max(b,g.s+g.quote.length)};
+}
 function hlPaint(){
   const v=t.value,R=[];
   pend.forEach(p=>R.push({s:p.s,e:p.s+p.text.length,c:"pd",k:p.k}));
-  gaps.forEach(g=>{const e=g.s+g.quote.length;if(!R.some(r=>g.s<r.e&&e>r.s))R.push({s:g.s,e,c:"gp"+(g.fresh?" in":""),k:g.id})});
+  gaps.forEach(g=>{const e=g.s+g.quote.length;if(!R.some(r=>g.s<r.e&&e>r.s))R.push({s:g.s,e,c:"gp"+(g.fresh?" in":"")+(popG===g?" on":""),k:g.id})});
   R.sort((a,b)=>a.s-b.s);
-  let h="",i=0;
-  for(const r of R){if(r.s<i)continue;h+=esc(v.slice(i,r.s))+`<mark class="${r.c}" data-k="${r.k}">${esc(v.slice(r.s,r.e))}</mark>`;i=r.e}
-  hl.innerHTML=h+esc(v.slice(i))+"\n ";
+  let st=null;
+  if(popG&&gaps.includes(popG)){st=sentenceOf(popG);R.forEach(r=>{if(r.s<st.e&&r.e>st.s){st.s=Math.min(st.s,r.s);st.e=Math.max(st.e,r.e)}})}
+  const seg=(a,b)=>{let h="",i=a;for(const r of R){if(r.s<i||r.s<a||r.e>b)continue;h+=esc(v.slice(i,r.s))+`<mark class="${r.c}" data-k="${r.k}">${esc(v.slice(r.s,r.e))}</mark>`;i=r.e}return h+esc(v.slice(i,b))};
+  hl.innerHTML=(st?seg(0,st.s)+`<mark class="st">${seg(st.s,st.e)}</mark>`+seg(st.e,v.length):seg(0,v.length))+"\n ";
 }
 const mk=k=>hl.querySelector(`mark[data-k="${k}"]`);
 function markRect(k){
@@ -669,7 +735,7 @@ function aiReset(){
 
 /* ---------- hover / tap a highlight: suggested answers + free text ---------- */
 let popG=null,popBy="",popT=null;
-function closePop(){clearTimeout(popT);pop.hidden=true;popG=null;popBy=""}
+function closePop(){clearTimeout(popT);pop.hidden=true;const had=popG;popG=null;popBy="";if(had)hlPaint()}
 function laterClose(){clearTimeout(popT);popT=setTimeout(()=>{if(!pop.contains(document.activeElement))closePop()},260)}
 function openPop(g,r,by){
   clearTimeout(popT);
@@ -683,7 +749,7 @@ function openPop(g,r,by){
     ...g.options.map(o=>el("button",{className:"op",type:"button",textContent:o.a,title:o.fill,onclick:()=>answerWith(g,o.fill)})),
     form,
     el("button",{className:"dis",type:"button",textContent:"Not needed",onclick:()=>{dismiss(g);t.focus()}}));
-  pop.hidden=false;
+  pop.hidden=false;hlPaint();
   const w=pop.offsetWidth,h=pop.offsetHeight;
   let top=r.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-6);
   pop.style.left=Math.min(Math.max(8,r.left),innerWidth-w-8)+"px";pop.style.top=top+"px";
@@ -790,9 +856,162 @@ async function wrapUp(){
 function wuClose(){wuRun++;$("wu").classList.remove("open")}
 $("wuBtn").onclick=wrapUp;$("wuX").onclick=wuClose;
 
+/* ---------- clients + running action items ---------- */
+const INTERNAL="jibrish.demo";
+const domainOf=m=>(m||"").split("@")[1]||"";
+function clientOf(e){
+  const g=(e.raw.attendees||[]).filter(a=>!a.self&&domainOf(a.email)&&domainOf(a.email)!==INTERNAL);
+  return g.length?domainOf(g[0].email):null;
+}
+function clients(){
+  const m=new Map(),now=new Date();
+  [...ALL].sort((a,b)=>a.s-b.s).forEach(e=>{
+    const k=clientOf(e);if(!k)return;
+    if(!m.has(k))m.set(k,{key:k,name:"",people:new Map(),events:[]});
+    const c=m.get(k);c.events.push(e);c.name=e.title.split(": ").pop();
+    (e.raw.attendees||[]).forEach(a=>{if(!a.self&&domainOf(a.email)===k)c.people.set(a.email,a.displayName||a.email)});
+  });
+  return[...m.values()].map(c=>({...c,next:c.events.find(e=>e.e>now)||null,last:[...c.events].reverse().find(e=>e.e<=now)||null}))
+    .sort((a,b)=>(a.next?a.next.s:Infinity)-(b.next?b.next.s:Infinity));
+}
+const clientName=k=>(clients().find(c=>c.key===k)||{}).name||k;
+
+let todos=[];
+const saveTodos=()=>{try{localStorage.setItem(LS+"todos",JSON.stringify(todos))}catch{}};
+try{todos=JSON.parse(localStorage.getItem(LS+"todos")||"[]")}catch{todos=[]}
+try{
+  if(!localStorage.getItem(LS+"todos-seeded")){
+    const T=(c,ev,text,contact,ask)=>({id:"t"+Math.random().toString(36).slice(2,9),c,ev:"demo-"+ev,text,contact,ask,done:false,src:"ai",at:Date.now()});
+    todos.push(
+      T("acmelogistics.example","acme-1","Find out the COO's name (Sam's boss, the decision maker)","Sam Patel",true),
+      T("acmelogistics.example","acme-1","Pin down a budget range for the dispatch team","Sam Patel",true),
+      T("acmelogistics.example","acme-1","Prep a dispatch-handoff demo for the team call",null,false),
+      T("brightpathdental.example","brightpath-1","Find out who in compliance must review before real patient data is used","Marco Ruiz",true),
+      T("brightpathdental.example","brightpath-1","Send annual pricing","Marco Ruiz",true),
+      T("brightpathdental.example","brightpath-1","Send the security / HIPAA doc","Dr. Lena Ortiz",true),
+      T("velacoffee.example","vela-1","Check in with Ana — she'll think about it, no date set","Ana Lima",true),
+      T("velacoffee.example","vela-1","Decide on a starter plan answer for price-sensitive cafes",null,false));
+    DEMO.forEach(x=>{if(x.note)localStorage.setItem(LS+"acts:demo-"+x.id,x.note)});
+    saveTodos();localStorage.setItem(LS+"todos-seeded","1");
+  }
+}catch{}
+
+function refreshTodos(){
+  if(document.body.classList.contains("cv"))renderClients();
+  if(cur){const s=$("edTodos");if(s)s.replaceWith(todoSection(clientOf(cur),cur))}
+}
+function todoRow(x){
+  const cb=el("input",{type:"checkbox",checked:x.done,"aria-label":"Done"});
+  cb.onchange=()=>{x.done=cb.checked;x.edited=true;saveTodos();refreshTodos()};
+  const tx=el("span",{className:"tx"},x.text,x.contact?el("span",{className:"who",textContent:"→ "+x.contact}):null);
+  const li=el("li",{className:"td"+(x.done?" done":"")+(x.ask&&!x.done?" ask":"")},cb,tx);
+  if(x.ask&&!x.done)li.append(el("button",{type:"button",textContent:"Draft ✉",title:"Draft a message to resolve this",onclick:()=>nudge(x)}));
+  li.append(el("button",{className:"x",type:"button",textContent:"✕","aria-label":"Delete",onclick:()=>{todos=todos.filter(y=>y!==x);saveTodos();refreshTodos()}}));
+  return li;
+}
+function todoSection(k,e){
+  const box=el("section",{className:"tds"});if(e)box.id="edTodos";
+  if(!k){if(e)box.append(el("p",{className:"lbl",textContent:"No client on this meeting"}));return box}
+  const mine=todos.filter(x=>x.c===k),open=mine.filter(x=>!x.done),done=mine.filter(x=>x.done);
+  const busy=e&&actsBusy===e.id;
+  box.append(el("div",{className:"lbl"},el("span",{textContent:`Action items${e?" · "+clientName(k):""} (${open.length})`}),busy?el("span",{className:"spin",textContent:"updating"}):null));
+  box.append(el("ul",{className:"tdl"},...open.map(todoRow)));
+  if(done.length){const d=el("details",{className:"tdd"},el("summary",{textContent:`${done.length} done`}),el("ul",{className:"tdl"},...done.map(todoRow)));box.append(d)}
+  const inp=el("input",{placeholder:"+ Add action item","aria-label":"New action item"});
+  const f=el("form",{className:"tadd"},inp);
+  f.onsubmit=ev=>{ev.preventDefault();const v=inp.value.trim();if(!v)return;
+    todos.push({id:"t"+Date.now().toString(36),c:k,ev:e?e.id:null,text:v,contact:null,ask:/\b(ask|email|call|send|confirm|check with|find out|follow up|f\/u)\b/i.test(v),done:false,src:"me",at:Date.now()});
+    saveTodos();refreshTodos();const n=document.querySelector(e?"#edTodos .tadd input":`[data-c="${k}"] .tadd input`);if(n)n.focus()};
+  box.append(f);
+  return box;
+}
+
+/* AI: pull action items out of a meeting's notes when they changed */
+let actsBusy=null;
+async function extractActions(e,body){
+  const k=clientOf(e);if(!k||aiOff||!body||body.trim().length<20)return;
+  let prev=null;try{prev=localStorage.getItem(LS+"acts:"+e.id)}catch{}
+  if(prev===body)return;
+  actsBusy=e.id;refreshTodos();
+  try{
+    const existing=todos.filter(x=>x.c===k&&!x.done&&!(x.ev===e.id&&x.src==="ai"&&!x.edited)).map(x=>x.text);
+    const j=await api({step:"actions",notes:body,event:evPayload(e),existing});
+    const keep=todos.filter(x=>!(x.ev===e.id&&x.src==="ai"&&!x.done&&!x.edited));
+    const have=new Set(keep.filter(x=>x.c===k).map(x=>x.text.toLowerCase()));
+    todos=keep.concat((j.items||[]).filter(i=>!have.has(i.text.toLowerCase())).map(i=>({id:"t"+Math.random().toString(36).slice(2,9),c:k,ev:e.id,text:i.text,contact:i.contact,ask:i.ask,done:false,src:"ai",at:Date.now()})));
+    saveTodos();try{localStorage.setItem(LS+"acts:"+e.id,body)}catch{}
+  }catch(x){if(x.nopass||x.status===404)aiOff=true;hint(x.message)}
+  actsBusy=null;refreshTodos();
+}
+
+/* draft a message to whoever can resolve an item */
+function contactEmail(x){
+  const evs=ALL.filter(e=>clientOf(e)===x.c),ppl=evs.flatMap(e=>(e.raw.attendees||[]).filter(a=>!a.self&&domainOf(a.email)===x.c));
+  const f=x.contact&&ppl.find(a=>(a.displayName||"").toLowerCase().split(" ").some(w=>w.length>2&&x.contact.toLowerCase().includes(w)));
+  return(f||ppl[0]||{}).email||"";
+}
+let ndRun=0;
+async function nudge(x){
+  const nd=$("nd"),box=$("ndIn"),run=++ndRun;
+  nd.classList.add("open");
+  box.replaceChildren(el("h3",{textContent:"Draft follow-up"}),el("p",{className:"ndi",textContent:x.text}),spin("Writing"));
+  const evs=ALL.filter(e=>clientOf(e)===x.c).sort((a,b)=>a.s-b.s);
+  const src=evs.find(e=>e.id===x.ev)||[...evs].reverse().find(e=>hasNote(e))||evs[0];
+  const body=src&&((notes[src.id]&&notes[src.id].body)||(()=>{try{return localStorage.getItem(LS+src.id)||""}catch{return""}})());
+  let d;
+  try{d=await api({step:"nudge",notes:body||x.text,event:src?evPayload(src):{},item:x.text,contact:x.contact||"",client:clientName(x.c)})}
+  catch(err){if(run===ndRun)box.replaceChildren(el("h3",{textContent:"Draft follow-up"}),el("div",{className:"err",textContent:err.message}),el("div",{className:"row"},btn("Try again",()=>nudge(x),"pri"),btn("Close",ndClose)));return}
+  if(run!==ndRun)return;
+  const to=contactEmail(x);
+  const subj=el("input",{value:d.subject||"","aria-label":"Subject"}),ta=el("textarea",{value:d.body||"","aria-label":"Message"});
+  const mail=el("a",{className:"sec",textContent:"Open in mail ↗",target:"_blank",rel:"noopener"});
+  const upd=()=>mail.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subj.value)}&body=${encodeURIComponent(ta.value)}`;
+  subj.oninput=upd;ta.oninput=upd;upd();
+  box.replaceChildren(el("h3",{textContent:"Draft follow-up"}),el("p",{className:"ndi",textContent:x.text}),
+    el("label",{className:"lbl",textContent:`To: ${d.to||x.contact||""}${to?" <"+to+">":""}`}),subj,ta,
+    el("div",{className:"row"},copyBtn("Copy",()=>`Subject: ${subj.value}\n\n${ta.value}`),mail,
+      btn("Mark sent ✓",()=>{x.done=true;x.edited=true;saveTodos();refreshTodos();ndClose()},"pri"),btn("Close",ndClose)));
+  ta.focus();
+}
+function ndClose(){ndRun++;$("nd").classList.remove("open")}
+$("nd").addEventListener("click",ev=>{if(ev.target===$("nd"))ndClose()});
+
+/* clients view */
+function setView(v){
+  $("det").classList.remove("open");sel=null;
+  document.body.classList.toggle("cv",v==="clients");
+  $("vWeek").classList.toggle("on",v!=="clients");$("vCli").classList.toggle("on",v==="clients");
+  $("vWeek").setAttribute("aria-pressed",v!=="clients");$("vCli").setAttribute("aria-pressed",v==="clients");
+  if(v==="clients")renderClients();else render();
+  try{localStorage.setItem(LS+"view",v)}catch{}
+}
+const when=e=>e.allDay?`${fmtD(e.s)} · all day`:`${fmtD(e.s)} · ${fmtT(e.s)}`;
+function mrow(label,e,extra){
+  return el("button",{className:"mrow",type:"button",onclick:()=>show(e)},
+    el("span",{className:"tag",textContent:label}),
+    el("span",{style:"flex:1"},document.createTextNode(e.title),el("small",{textContent:when(e)+(hasNote(e)?" · has notes":"")})),extra||null);
+}
+function renderClients(){
+  const list=clients();
+  $("cgrid").replaceChildren(...list.map(c=>{
+    const card=el("article",{className:"cc"});card.dataset.c=c.key;
+    const openN=todos.filter(x=>x.c===c.key&&!x.done).length,asks=todos.filter(x=>x.c===c.key&&!x.done&&x.ask).length;
+    card.append(
+      el("div",null,el("h3",{textContent:c.name}),el("div",{className:"ppl2",textContent:[...c.people.values()].join(", ")})),
+      el("div",{className:"stats"},el("span",{textContent:`${openN} open`}),asks?el("span",{className:"ask",textContent:`${asks} to ask`}):null,
+        el("span",{textContent:`${c.events.length} meeting${c.events.length>1?"s":""}`})),
+      c.next?mrow("Next",c.next):el("p",{className:"none",textContent:"No upcoming meeting booked"}),
+      ...(c.last?[mrow("Last",c.last)]:[]),
+      todoSection(c.key,null));
+    return card;
+  }));
+}
+$("vWeek").onclick=()=>setView("week");$("vCli").onclick=()=>setView("clients");
+
 addEventListener("keydown",ev=>{
   if(ev.key!=="Escape")return;
-  if($("sc").classList.contains("open"))closeSc();
+  if($("nd").classList.contains("open"))ndClose();
+  else if($("sc").classList.contains("open"))closeSc();
   else if(!pop.hidden){closePop();t.focus()}
   else if($("wu").classList.contains("open"))wuClose();
   else if($("ed").classList.contains("open"))closeEd();
@@ -804,6 +1023,7 @@ const move=k=>{anchor=k===0?weekStart():addDays(anchor,k*n);events=[];render();w
 $("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);$("today").onclick=()=>move(0);
 addEventListener("resize",()=>{const m=innerWidth<700?3:7;if(m!==n){n=m;move(0)}});
 
+try{if(localStorage.getItem(LS+"view")==="clients")setView("clients")}catch{}
 render();hint();
 $("body").scrollTop=7*hrPx();
 setInterval(render,60000);

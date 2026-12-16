@@ -20,6 +20,16 @@ const Draft = z.object({
   }),
 });
 
+const Actions = z.object({
+  items: z.array(z.object({
+    text: z.string().describe("imperative, max 14 words"),
+    contact: z.string().nullable().describe("the other person who must be contacted or asked, by name or role; null if it's solo work"),
+    ask: z.boolean().describe("true if it needs a message or clarification from another person"),
+  })),
+});
+
+const Nudge = z.object({ to: z.string(), subject: z.string(), body: z.string() });
+
 const SYSTEM = `You are Jibrish, a sales-call assistant for solo founders and small teams.
 Notes are rough shorthand typed during a call. Never invent facts that are not in the notes, the meeting details or the user's answers.
 Write like a sharp, friendly founder: plain words, short sentences, no hype, no filler.`;
@@ -32,6 +42,11 @@ Give 2-3 options per line. Never ask what the notes or meeting details already a
 const CLEAN_TASK = `Rewrite the pasted text into full, clear words and sentences: expand shorthand, abbreviations, slang and typos (w/ -> with, nxt wk -> next week, f/u -> follow up). Keep the meaning, the order, line breaks, "- " bullets, indentation and **bold**/*italic*/++underline++ markers. Do not add facts or commentary. Output only the rewritten text.`;
 
 const FILL_TASK = `The user answered a question about part of their notes. Rewrite only the quoted part so it includes the answer, in the same style and voice as the notes. Keep it about as short as the original plus the answer. Output only the rewritten text, no quotes.`;
+
+const ACTIONS_TASK = `List the open action items from these call notes: things someone must do, send or find out after the call. Include anything that needs clarification from another person, for example "compliance needs to review before anything touches real member data, but he didn't say who" -> "Find out who in compliance must review before real member data is used", contact: the client contact who can answer, ask: true.
+At most 6 items, most important first. Skip anything already done, and anything already covered in <existing>. Never invent facts.`;
+
+const NUDGE_TASK = `Write a short message to resolve the action item in <item>. Send it to the person in <contact> (or, if that is empty, the main client contact). Reference the call in a few words, ask the one specific question or confirm the one thing needed, and make it answerable in one line. Under 80 words, plain and friendly. Sign off as "[Your name]". "to" is the recipient's name.`;
 
 const DRAFT_TASK = `Write (1) a follow-up email to the main external attendee and (2) an agenda for the next meeting.
 Email: under 150 words; thank them briefly, recap what you heard in their terms, confirm the next step and date, one clear ask. Sign off with the sender's first name if known, otherwise "[Your name]". Use [brackets] for anything still unknown.
@@ -169,6 +184,16 @@ export default async function handler(req, res) {
       if (!quote || !answer) return res.status(400).json({ error: "Missing answer." });
       const content = `${base}\n\n<quote>${quote}</quote>\n<question>${clip(b.q, 200)}</question>\n<answer>${answer}</answer>`;
       return res.status(200).json({ text: (await quick(FILL_TASK, content, 300)).slice(0, quote.length + 400) });
+    }
+    if (b.step === "actions") {
+      const existing = Array.isArray(b.existing) ? b.existing.slice(0, 30).map((x) => "- " + clip(x, 200)).join("\n") : "";
+      const out = await ask(Actions, ACTIONS_TASK, existing ? `${base}\n\n<existing>\n${existing}\n</existing>` : base, 2000);
+      out.items = out.items.slice(0, 6).map((i) => ({ text: clip(i.text, 200), contact: i.contact ? clip(i.contact, 80) : null, ask: !!i.ask }));
+      return res.status(200).json(out);
+    }
+    if (b.step === "nudge") {
+      const content = `${base}\n\n<item>${clip(b.item, 300)}</item>\n<contact>${clip(b.contact, 120)}</contact>\n<client>${clip(b.client, 120)}</client>`;
+      return res.status(200).json(await ask(Nudge, NUDGE_TASK, content, 1500));
     }
     if (b.step === "draft") return res.status(200).json(await ask(Draft, DRAFT_TASK, base, 5000));
     return res.status(400).json({ error: "Unknown step." });
